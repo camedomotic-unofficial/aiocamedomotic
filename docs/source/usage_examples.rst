@@ -468,6 +468,23 @@ Example output:
     ID: 1, Name: Living Room, Temperature: 20.0°C, Setpoint: 21.5°C, Mode: ThermoZoneMode.AUTO, Season: ThermoZoneSeason.WINTER
     ID: 52, Name: Bedroom, Temperature: 19.5°C, Setpoint: 20.0°C, Mode: ThermoZoneMode.MANUAL, Season: ThermoZoneSeason.WINTER
 
+.. note::
+    **Temperatures can be** ``None``. Every temperature property
+    (``temperature``, ``set_point``, ``antifreeze``, ``t1``/``t2``/``t3``, and
+    the same properties of ``ThermoZoneUpdate``) has type ``float | None``. It
+    is ``None`` when the server omits the field, or when it reports the raw
+    value :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW` (``0xEEEE``),
+    which the CAME server sends while a thermostat or probe is unreachable
+    (for example, when it is unpowered during a mains power outage). Treat
+    ``None`` as "reading unavailable", not as 0 °C:
+
+    .. code-block:: python
+
+        if zone.temperature is None:
+            print(f"{zone.name}: temperature unavailable")
+        else:
+            print(f"{zone.name}: {zone.temperature:.1f}°C")
+
 **Controlling thermoregulation zones:**
 
 .. code-block:: python
@@ -496,6 +513,13 @@ Example output:
 
     # Set fan speed (keeps current mode and temperature)
     await zone.async_set_fan_speed(ThermoZoneFanSpeed.SLOW)
+
+    # async_set_mode() and async_set_fan_speed() resend the zone's current
+    # set point. If it is unavailable (zone.set_point is None, e.g. the
+    # thermostat is unreachable), they raise ValueError: pass an explicit
+    # set point through async_set_config() instead.
+    if zone.set_point is None:
+        await zone.async_set_config(mode=ThermoZoneMode.MANUAL, set_point=20.0)
 
     # Change global season for all zones (plant-level command — season cannot
     # be changed per zone)
@@ -628,6 +652,13 @@ Example output:
     Name: Outdoor Temperature, Type: AnalogSensorType.TEMPERATURE, Value: 21.5, Unit: C
     Name: Indoor Humidity, Type: AnalogSensorType.HUMIDITY, Value: 55, Unit: %
     Name: Barometric Pressure, Type: AnalogSensorType.PRESSURE, Value: 1013, Unit: hPa
+
+.. note::
+    ``value`` has type ``float | None``: it is ``None`` when the server omits
+    the reading. For temperature sensors it is also ``None`` when the server
+    reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW` (probe
+    unreachable). The same applies to ``AnalogIn.value`` and
+    ``AnalogInUpdate.value`` (temperature readings use unit ``'C'``).
 
 **Filtering by sensor type:**
 

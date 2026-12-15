@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from ..utils import EntityValidator
+from ..utils import EntityValidator, raw_temperature_to_celsius
 from .base import CameEntity
 
 
@@ -61,11 +61,19 @@ class AnalogIn(CameEntity):
         return self.raw_data["name"]
 
     @property
-    def value(self) -> float:
-        """Sensor reading in the unit reported by :attr:`unit`."""
-        raw = self.raw_data.get("value", 0)
+    def value(self) -> float | None:
+        """Sensor reading in the unit reported by :attr:`unit`, or ``None``.
+
+        Returns ``None`` when the ``value`` field is missing. For
+        temperature sensors (unit ``'C'``), also returns ``None`` when the
+        server reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
+        (probe unreachable).
+        """
+        raw = self.raw_data.get("value")
         if self.unit == "C":
-            return raw / 10.0
+            return raw_temperature_to_celsius(raw)
+        if raw is None:
+            return None
         return float(raw)
 
     @property

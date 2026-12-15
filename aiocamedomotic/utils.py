@@ -11,6 +11,8 @@ from typing import Any
 
 import aiohttp
 
+from .const import TEMPERATURE_INVALID_RAW
+
 LOGGER = logging.getLogger(__package__)
 
 
@@ -60,6 +62,27 @@ async def async_is_came_endpoint(
     finally:
         if own_session:
             await session.close()
+
+
+def raw_temperature_to_celsius(raw: int | float | None) -> float | None:
+    """Convert a raw CAME temperature value to degrees Celsius.
+
+    The CAME server encodes temperatures as integers in tenths of a degree
+    Celsius (e.g., ``215`` means 21.5 °C, ``-50`` means -5.0 °C).
+
+    Args:
+        raw: The raw value as reported by the server, or ``None`` if the
+            field was missing from the payload.
+
+    Returns:
+        The temperature in degrees Celsius, or ``None`` if ``raw`` is
+        ``None`` or equals
+        :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW` (the probe or
+        thermostat is unreachable).
+    """
+    if raw is None or raw == TEMPERATURE_INVALID_RAW:
+        return None
+    return raw / 10.0
 
 
 class EntityValidator:

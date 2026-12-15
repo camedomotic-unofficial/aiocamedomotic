@@ -28,13 +28,16 @@ Constants
 ---------
 
 .. automodule:: aiocamedomotic.const
-   :members: AckErrorCode, CAME_MAC_PREFIXES, DeviceType, UpdateIndicator
+   :members: AckErrorCode, CAME_MAC_PREFIXES, DeviceType, TEMPERATURE_INVALID_RAW,
+      UpdateIndicator
 
 
 Utilities
 ---------
 
 .. autofunction:: aiocamedomotic.utils.async_is_came_endpoint
+
+.. autofunction:: aiocamedomotic.utils.raw_temperature_to_celsius
 
 .. automodule:: aiocamedomotic.anonymizer
    :members: TRAFFIC_LOGGER

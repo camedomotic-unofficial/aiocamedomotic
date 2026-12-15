@@ -8,8 +8,10 @@
 from unittest.mock import AsyncMock, Mock, patch
 
 import aiohttp
+import pytest
 
-from aiocamedomotic.utils import async_is_came_endpoint
+from aiocamedomotic.const import TEMPERATURE_INVALID_RAW
+from aiocamedomotic.utils import async_is_came_endpoint, raw_temperature_to_celsius
 
 
 class TestAsyncIsCameEndpoint:
@@ -163,3 +165,24 @@ class TestAsyncIsCameEndpoint:
         )
 
         assert callable(imported_func)
+
+
+class TestRawTemperatureToCelsius:
+    """Tests for the raw_temperature_to_celsius helper."""
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(215, 21.5), (-50, -5.0), (0, 0.0), (61165, 6116.5)],
+        ids=["positive", "negative", "zero", "sentinel_minus_one"],
+    )
+    def test_converts_valid_values(self, raw, expected):
+        assert raw_temperature_to_celsius(raw) == expected
+
+    def test_returns_none_for_missing_value(self):
+        assert raw_temperature_to_celsius(None) is None
+
+    def test_returns_none_for_sentinel(self):
+        assert raw_temperature_to_celsius(TEMPERATURE_INVALID_RAW) is None
+
+    def test_returns_none_for_sentinel_literal(self):
+        assert raw_temperature_to_celsius(0xEEEE) is None

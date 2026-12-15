@@ -16,6 +16,7 @@ from aiocamedomotic import Auth
 from aiocamedomotic.const import (
     _DEVICE_TYPE_TO_FEATURE,
     _UPDATE_CMD_TO_DEVICE_TYPE,
+    TEMPERATURE_INVALID_RAW,
     DeviceType,
     ServerFeature,
     UpdateIndicator,
@@ -2576,8 +2577,8 @@ class TestThermoZone:
         zone = ThermoZone(zone_data, auth_instance)
         assert zone.act_id == 1
         assert zone.name == "Minimal Zone"
-        assert zone.temperature == 0.0
-        assert zone.set_point == 0.0
+        assert zone.temperature is None
+        assert zone.set_point is None
         assert zone.mode == ThermoZoneMode.UNKNOWN
         assert zone.season == ThermoZoneSeason.UNKNOWN
         assert zone.antifreeze is None
@@ -2769,6 +2770,161 @@ class TestThermoZone:
         assert call_payload["set_point"] == 348  # preserves current setpoint
 
 
+# Raw field -> ThermoZone property decoding it (temperatures in tenths of a °C).
+THERMO_ZONE_TEMPERATURE_FIELDS = [
+    ("temp", "temperature"),
+    ("temp_dec", "temperature"),
+    ("set_point", "set_point"),
+    ("antifreeze", "antifreeze"),
+    ("t1", "t1"),
+    ("t2", "t2"),
+    ("t3", "t3"),
+]
+
+# Raw field -> ThermoZoneUpdate property decoding it.
+THERMO_ZONE_UPDATE_TEMPERATURE_FIELDS = [
+    ("temp_dec", "temperature"),
+    ("set_point", "set_point"),
+    ("t1", "t1"),
+    ("t2", "t2"),
+    ("t3", "t3"),
+]
+
+
+class TestThermoZoneInvalidTemperature:
+    """Temperatures that are missing or reported as unreachable (0xEEEE)."""
+
+    @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_TEMPERATURE_FIELDS)
+    def test_sentinel_returns_none(self, field, prop, auth_instance):
+        zone = ThermoZone(
+            {"act_id": 1, "name": "Zone", field: TEMPERATURE_INVALID_RAW},
+            auth_instance,
+        )
+        assert getattr(zone, prop) is None
+
+    @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_TEMPERATURE_FIELDS)
+    def test_missing_field_returns_none(self, field, prop, auth_instance):
+        zone = ThermoZone({"act_id": 1, "name": "Zone"}, auth_instance)
+        assert getattr(zone, prop) is None
+
+    @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_TEMPERATURE_FIELDS)
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(215, 21.5), (-50, -5.0), (0, 0.0)],
+        ids=["positive", "negative", "zero"],
+    )
+    def test_valid_value_is_converted(self, field, prop, raw, expected, auth_instance):
+        zone = ThermoZone({"act_id": 1, "name": "Zone", field: raw}, auth_instance)
+        assert getattr(zone, prop) == expected
+
+    def test_temp_sentinel_takes_precedence_over_temp_dec(self, auth_instance):
+        zone = ThermoZone(
+            {
+                "act_id": 1,
+                "name": "Zone",
+                "temp": TEMPERATURE_INVALID_RAW,
+                "temp_dec": 215,
+            },
+            auth_instance,
+        )
+        assert zone.temperature is None
+
+    def test_real_world_unreachable_zone(self, auth_instance):
+        """Zone as reported during a mains power outage (came-domotic#173)."""
+        zone = ThermoZone(
+            {
+                "act_id": 1,
+                "name": "Bedroom",
+                "temp": 61166,
+                "set_point": 61166,
+                "mode": 2,
+                "season": "winter",
+            },
+            auth_instance,
+        )
+        assert zone.temperature is None
+        assert zone.set_point is None
+
+
+class TestThermoZoneSettersWithoutSetPoint:
+    """Setters that forward the current set point when it is unavailable."""
+
+    @pytest.mark.asyncio
+    @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
+    async def test_async_set_mode_sentinel_set_point_raises(
+        self, mock_send_command, auth_instance
+    ):
+        zone = ThermoZone(
+            {"act_id": 1, "name": "Zone", "mode": 2, "set_point": 0xEEEE},
+            auth_instance,
+        )
+        with pytest.raises(ValueError, match="no valid current set point"):
+            await zone.async_set_mode(ThermoZoneMode.MANUAL)
+        mock_send_command.assert_not_called()
+
+    @pytest.mark.asyncio
+    @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
+    async def test_async_set_mode_missing_set_point_raises(
+        self, mock_send_command, auth_instance
+    ):
+        zone = ThermoZone({"act_id": 1, "name": "Zone", "mode": 2}, auth_instance)
+        with pytest.raises(ValueError, match="no valid current set point"):
+            await zone.async_set_mode(ThermoZoneMode.MANUAL)
+        mock_send_command.assert_not_called()
+
+    @pytest.mark.asyncio
+    @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
+    async def test_async_set_fan_speed_sentinel_set_point_raises(
+        self, mock_send_command, auth_instance
+    ):
+        zone = ThermoZone(
+            {"act_id": 1, "name": "Zone", "mode": 1, "set_point": 0xEEEE},
+            auth_instance,
+        )
+        with pytest.raises(ValueError, match="no valid current set point"):
+            await zone.async_set_fan_speed(ThermoZoneFanSpeed.SLOW)
+        mock_send_command.assert_not_called()
+
+    @pytest.mark.asyncio
+    @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
+    async def test_async_set_fan_speed_missing_set_point_raises(
+        self, mock_send_command, auth_instance
+    ):
+        zone = ThermoZone({"act_id": 1, "name": "Zone", "mode": 1}, auth_instance)
+        with pytest.raises(ValueError, match="no valid current set point"):
+            await zone.async_set_fan_speed(ThermoZoneFanSpeed.SLOW)
+        mock_send_command.assert_not_called()
+
+    @pytest.mark.asyncio
+    @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
+    async def test_async_set_temperature_with_sentinel_set_point(
+        self, mock_send_command, auth_instance
+    ):
+        zone = ThermoZone(
+            {"act_id": 1, "name": "Zone", "mode": 1, "set_point": 0xEEEE},
+            auth_instance,
+        )
+        await zone.async_set_temperature(21.5)
+        call_payload = mock_send_command.call_args[0][0]
+        assert call_payload["set_point"] == 215
+        assert zone.set_point == 21.5
+
+    @pytest.mark.asyncio
+    @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
+    async def test_async_set_config_with_sentinel_set_point(
+        self, mock_send_command, auth_instance
+    ):
+        zone = ThermoZone(
+            {"act_id": 1, "name": "Zone", "mode": 2, "set_point": 0xEEEE},
+            auth_instance,
+        )
+        await zone.async_set_config(mode=ThermoZoneMode.MANUAL, set_point=20.0)
+        call_payload = mock_send_command.call_args[0][0]
+        assert call_payload["mode"] == 1
+        assert call_payload["set_point"] == 200
+        assert zone.set_point == 20.0
+
+
 class TestThermoZoneProfile:
     def test_profile_data_raw(
         self, thermo_zone_data_winter_auto, thermo_profile_wire_data, auth_instance
@@ -2901,7 +3057,7 @@ class TestAnalogSensor:
         sensor = AnalogSensor(sensor_data)
         assert sensor.name == "Minimal Sensor"
         assert sensor.act_id == 200
-        assert sensor.value == 0.0
+        assert sensor.value is None
         assert sensor.unit == ""
         assert sensor.sensor_type == AnalogSensorType.UNKNOWN
 
@@ -2921,6 +3077,42 @@ class TestAnalogSensor:
         sensor = AnalogSensor(sensor_data, AnalogSensorType.PRESSURE)
         assert sensor.sensor_type == AnalogSensorType.PRESSURE
         assert sensor.value == 1013.0
+
+
+class TestAnalogSensorInvalidValue:
+    """Analog sensor readings that are missing or reported as unreachable."""
+
+    def test_temperature_sentinel_returns_none(self):
+        sensor = AnalogSensor(
+            {"name": "T", "act_id": 1, "value": TEMPERATURE_INVALID_RAW, "unit": "C"},
+            AnalogSensorType.TEMPERATURE,
+        )
+        assert sensor.value is None
+
+    @pytest.mark.parametrize("sensor_type", list(AnalogSensorType))
+    def test_missing_value_returns_none(self, sensor_type):
+        sensor = AnalogSensor({"name": "S", "act_id": 1}, sensor_type)
+        assert sensor.value is None
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(215, 21.5), (-50, -5.0), (0, 0.0)],
+        ids=["positive", "negative", "zero"],
+    )
+    def test_temperature_valid_value_is_converted(self, raw, expected):
+        sensor = AnalogSensor(
+            {"name": "T", "act_id": 1, "value": raw, "unit": "C"},
+            AnalogSensorType.TEMPERATURE,
+        )
+        assert sensor.value == expected
+
+    def test_non_temperature_sentinel_is_not_filtered(self):
+        """The sentinel is a temperature encoding: other types pass through."""
+        sensor = AnalogSensor(
+            {"name": "P", "act_id": 1, "value": TEMPERATURE_INVALID_RAW},
+            AnalogSensorType.PRESSURE,
+        )
+        assert sensor.value == float(TEMPERATURE_INVALID_RAW)
 
 
 class TestAnalogIn:
@@ -2960,7 +3152,7 @@ class TestAnalogIn:
         sensor = AnalogIn(data)
         assert sensor.name == "Minimal Sensor"
         assert sensor.act_id == 200
-        assert sensor.value == 0.0
+        assert sensor.value is None
         assert sensor.unit == ""
 
     def test_temperature_scaling(self):
@@ -2972,6 +3164,36 @@ class TestAnalogIn:
         data = {"name": "Humidity", "act_id": 2, "value": 47, "unit": "%"}
         sensor = AnalogIn(data)
         assert sensor.value == 47.0
+
+
+class TestAnalogInInvalidValue:
+    """Analog input readings that are missing or reported as unreachable."""
+
+    def test_temperature_sentinel_returns_none(self):
+        sensor = AnalogIn(
+            {"name": "T", "act_id": 1, "value": TEMPERATURE_INVALID_RAW, "unit": "C"}
+        )
+        assert sensor.value is None
+
+    @pytest.mark.parametrize("unit", ["C", "%", "hPa", ""])
+    def test_missing_value_returns_none(self, unit):
+        sensor = AnalogIn({"name": "S", "act_id": 1, "unit": unit})
+        assert sensor.value is None
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(215, 21.5), (-50, -5.0), (0, 0.0)],
+        ids=["positive", "negative", "zero"],
+    )
+    def test_temperature_valid_value_is_converted(self, raw, expected):
+        sensor = AnalogIn({"name": "T", "act_id": 1, "value": raw, "unit": "C"})
+        assert sensor.value == expected
+
+    def test_non_temperature_sentinel_is_not_filtered(self):
+        sensor = AnalogIn(
+            {"name": "H", "act_id": 1, "value": TEMPERATURE_INVALID_RAW, "unit": "%"}
+        )
+        assert sensor.value == float(TEMPERATURE_INVALID_RAW)
 
 
 class TestThermoZoneUpdate:
@@ -2994,6 +3216,51 @@ class TestThermoZoneUpdate:
         raw = {"cmd_name": "thermo_zone_info_ind", "act_id": 1, "fan_speed": 99}
         update = parse_update(raw)
         assert update.fan_speed == ThermoZoneFanSpeed.UNKNOWN
+
+
+class TestThermoZoneUpdateInvalidTemperature:
+    """Thermo updates whose temperatures are missing or unreachable (0xEEEE)."""
+
+    @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_UPDATE_TEMPERATURE_FIELDS)
+    def test_sentinel_returns_none(self, field, prop):
+        update = parse_update(
+            {"cmd_name": "thermo_zone_info_ind", "act_id": 1, field: 0xEEEE}
+        )
+        assert isinstance(update, ThermoZoneUpdate)
+        assert getattr(update, prop) is None
+
+    @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_UPDATE_TEMPERATURE_FIELDS)
+    def test_missing_field_returns_none(self, field, prop):
+        update = parse_update({"cmd_name": "thermo_zone_info_ind", "act_id": 1})
+        assert isinstance(update, ThermoZoneUpdate)
+        assert getattr(update, prop) is None
+
+    @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_UPDATE_TEMPERATURE_FIELDS)
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(215, 21.5), (-50, -5.0), (0, 0.0)],
+        ids=["positive", "negative", "zero"],
+    )
+    def test_valid_value_is_converted(self, field, prop, raw, expected):
+        update = parse_update(
+            {"cmd_name": "thermo_zone_info_ind", "act_id": 1, field: raw}
+        )
+        assert getattr(update, prop) == expected
+
+    def test_real_world_unreachable_zone_update(self):
+        """Update as pushed during a mains power outage (came-domotic#173)."""
+        update = parse_update(
+            {
+                "cmd_name": "thermo_zone_info_ind",
+                "act_id": 1,
+                "temp_dec": 61166,
+                "set_point": 61166,
+                "mode": 2,
+                "season": "winter",
+            }
+        )
+        assert update.temperature is None
+        assert update.set_point is None
 
 
 class TestAnalogInUpdate:
@@ -3049,6 +3316,39 @@ class TestAnalogInUpdate:
         raw = {"cmd_name": "analogin_status_ind", "act_id": 1, "value": 47, "unit": "%"}
         update = parse_update(raw)
         assert update.value == 47.0
+
+
+class TestAnalogInUpdateInvalidValue:
+    """Analog input updates whose reading is missing or unreachable."""
+
+    def test_temperature_sentinel_returns_none(self):
+        update = parse_update(
+            {
+                "cmd_name": "analogin_status_ind",
+                "act_id": 1,
+                "value": TEMPERATURE_INVALID_RAW,
+                "unit": "C",
+            }
+        )
+        assert update.value is None
+
+    @pytest.mark.parametrize("unit", ["C", "%"])
+    def test_missing_value_returns_none(self, unit):
+        update = parse_update(
+            {"cmd_name": "analogin_status_ind", "act_id": 1, "unit": unit}
+        )
+        assert update.value is None
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(215, 21.5), (-50, -5.0), (0, 0.0)],
+        ids=["positive", "negative", "zero"],
+    )
+    def test_temperature_valid_value_is_converted(self, raw, expected):
+        update = parse_update(
+            {"cmd_name": "analogin_status_ind", "act_id": 1, "value": raw, "unit": "C"}
+        )
+        assert update.value == expected
 
 
 class TestDigitalInput:
