@@ -642,11 +642,14 @@ if movie_night:
 ```python
 zones = await api.async_get_thermo_zones()
 
+def fmt(temp: float | None) -> str:
+    return "n/a" if temp is None else f"{temp}°C"
+
 for zone in zones:
     print(
         f"ID: {zone.act_id}, Name: {zone.name}, "
-        f"Temperature: {zone.temperature}°C, "
-        f"Setpoint: {zone.set_point}°C, "
+        f"Temperature: {fmt(zone.temperature)}, "
+        f"Setpoint: {fmt(zone.set_point)}, "
         f"Mode: {zone.mode}, Season: {zone.season}"
     )
 ```
@@ -657,6 +660,11 @@ Example output:
 ID: 1, Name: Living Room, Temperature: 20.0°C, Setpoint: 21.5°C, Mode: ThermoZoneMode.AUTO, Season: ThermoZoneSeason.WINTER
 ID: 52, Name: Bedroom, Temperature: 19.5°C, Setpoint: 20.0°C, Mode: ThermoZoneMode.MANUAL, Season: ThermoZoneSeason.WINTER
 ```
+
+**NOTE:**
+Temperature properties (also on `ThermoZoneUpdate`) are `None` when
+the reading is missing or the thermostat is unreachable (see
+[`TEMPERATURE_INVALID_RAW`](#aiocamedomotic.const.TEMPERATURE_INVALID_RAW)).
 
 **Controlling thermoregulation zones:**
 
@@ -685,6 +693,11 @@ await zone.async_set_config(
 
 # Set fan speed (keeps current mode and temperature)
 await zone.async_set_fan_speed(ThermoZoneFanSpeed.SLOW)
+
+# async_set_mode() and async_set_fan_speed() raise ValueError when
+# zone.set_point is None: pass an explicit set point instead
+if zone.set_point is None:
+    await zone.async_set_config(mode=ThermoZoneMode.MANUAL, set_point=20.0)
 
 # Change global season for all zones (plant-level command — season cannot
 # be changed per zone)
@@ -817,6 +830,10 @@ Name: Indoor Humidity, Type: AnalogSensorType.HUMIDITY, Value: 55, Unit: %
 Name: Barometric Pressure, Type: AnalogSensorType.PRESSURE, Value: 1013, Unit: hPa
 ```
 
+**NOTE:**
+`value` (also on `AnalogIn` and `AnalogInUpdate`) is `None` when
+the reading is missing or the probe is unreachable.
+
 **Filtering by sensor type:**
 
 ```python
@@ -825,7 +842,8 @@ temp_sensors = [
     s for s in sensors if s.sensor_type == AnalogSensorType.TEMPERATURE
 ]
 for s in temp_sensors:
-    print(f"{s.name}: {s.value}°{s.unit}")
+    if s.value is not None:  # None if the probe is unreachable
+        print(f"{s.name}: {s.value}°{s.unit}")
 
 # Find a specific sensor by ID
 outdoor = next((s for s in sensors if s.act_id == 100), None)
@@ -1708,8 +1726,8 @@ for update in updates.get_typed_updates():
 
     elif isinstance(update, ThermoZoneUpdate):
         print(
-            f"Thermo '{update.name}': {update.temperature}°C, "
-            f"setpoint={update.set_point}°C, mode={update.mode.name}"
+            f"Thermo '{update.name}': temp={update.temperature}, "
+            f"setpoint={update.set_point}, mode={update.mode.name}"
         )
 
     elif isinstance(update, ScenarioUpdate):
@@ -2835,9 +2853,10 @@ Display name of the sensor.
 
 Unit of measurement (e.g. `'C'`, `'%'`, `'hPa'`).
 
-##### *property* value *: float*
+##### *property* value *: float | None*
 
-Sensor reading in the unit reported by [`unit`](#aiocamedomotic.models.AnalogIn.unit).
+Sensor reading in the unit reported by [`unit`](#aiocamedomotic.models.AnalogIn.unit), or `None` if
+unavailable.
 
 #### *class* aiocamedomotic.models.AnalogInUpdate(raw_data: dict[str, Any])
 
@@ -2852,9 +2871,9 @@ Analog input actuator ID.
 
 Unit of measurement.
 
-##### *property* value *: float*
+##### *property* value *: float | None*
 
-Sensor reading, with temperature scaling applied for unit `'C'`.
+Sensor reading (scaled for unit `'C'`), or `None` if unavailable.
 
 #### *class* aiocamedomotic.models.AnalogSensor(raw_data: dict[str, Any], sensor_type: [AnalogSensorType](#aiocamedomotic.models.AnalogSensorType) = AnalogSensorType.UNKNOWN)
 
@@ -2871,7 +2890,8 @@ separate from the thermoregulation zones.
 
 **NOTE:**
 The `value` property returns the real sensor reading in the
-unit reported by `unit` (e.g., degrees C, %, hPa).
+unit reported by `unit` (e.g., degrees C, %, hPa), or `None`
+when the reading is unavailable.
 
 * **Raises:**
   **ValueError** – If `name` or `act_id` keys are missing from
@@ -2893,9 +2913,10 @@ The type of sensor (temperature, humidity, or pressure).
 
 Unit of measurement (e.g., ‘C’, ‘%’, ‘hPa’).
 
-##### *property* value *: float*
+##### *property* value *: float | None*
 
-Sensor reading in the unit reported by `unit`.
+Sensor reading in the unit reported by `unit`, or `None` if
+unavailable.
 
 #### *class* aiocamedomotic.models.AnalogSensorType(\*values)
 
@@ -4629,7 +4650,8 @@ including temperature readings, setpoint, operating mode, and season.
 
 Temperature values from the API are integers multiplied by 10
 (e.g., 215 = 21.5 degrees C). Properties in this class return
-converted float values in degrees.
+converted float values in degrees, or `None` when missing or
+unavailable (see [`TEMPERATURE_INVALID_RAW`](#aiocamedomotic.const.TEMPERATURE_INVALID_RAW)).
 
 * **Raises:**
   **ValueError** – If `name` or `act_id` keys are missing from the
@@ -4642,7 +4664,7 @@ ID of the thermoregulation zone.
 
 ##### *property* antifreeze *: float | None*
 
-Antifreeze temperature in degrees Celsius, or None if not set.
+Antifreeze temperature in degrees Celsius, or `None` if unavailable.
 
 ##### *async* async_set_config(mode: [ThermoZoneMode](#aiocamedomotic.models.ThermoZoneMode), set_point: float, \*, fan_speed: [ThermoZoneFanSpeed](#aiocamedomotic.models.ThermoZoneFanSpeed) | None = None) → None
 
@@ -4669,6 +4691,9 @@ Set the fan speed, keeping the current mode and temperature.
 * **Parameters:**
   **fan_speed** – Fan speed to set.
 * **Raises:**
+  * **ValueError** – If `fan_speed` or the current mode is `UNKNOWN`,
+        or [`set_point`](#aiocamedomotic.models.ThermoZone.set_point) is `None` (use [`async_set_config()`](#aiocamedomotic.models.ThermoZone.async_set_config)
+        instead).
   * [**CameDomoticAuthError**](#aiocamedomotic.errors.CameDomoticAuthError) – If the authentication fails.
   * [**CameDomoticServerError**](#aiocamedomotic.errors.CameDomoticServerError) – If the server returns an error.
 
@@ -4679,6 +4704,8 @@ Set the operating mode, keeping the current target temperature.
 * **Parameters:**
   **mode** – Operating mode to set.
 * **Raises:**
+  * **ValueError** – If `mode` is `UNKNOWN` or [`set_point`](#aiocamedomotic.models.ThermoZone.set_point) is
+        `None` (use [`async_set_config()`](#aiocamedomotic.models.ThermoZone.async_set_config) instead).
   * [**CameDomoticAuthError**](#aiocamedomotic.errors.CameDomoticAuthError) – If the authentication fails.
   * [**CameDomoticServerError**](#aiocamedomotic.errors.CameDomoticServerError) – If the server returns an error.
 
@@ -4770,9 +4797,9 @@ Season setting for the thermoregulation zone.
 
 Returns `ThermoZoneSeason.UNKNOWN` for unrecognized season values.
 
-##### *property* set_point *: float*
+##### *property* set_point *: float | None*
 
-Target temperature in degrees Celsius.
+Target temperature in degrees Celsius, or `None` if unavailable.
 
 ##### *property* status *: [ThermoZoneStatus](#aiocamedomotic.models.ThermoZoneStatus)*
 
@@ -4780,19 +4807,19 @@ Status of the thermoregulation zone (OFF or ON).
 
 ##### *property* t1 *: float | None*
 
-Temperature sensor 1 reading in degrees Celsius, or None.
+Temperature sensor 1 reading in degrees Celsius, or `None`.
 
 ##### *property* t2 *: float | None*
 
-Temperature sensor 2 reading in degrees Celsius, or None.
+Temperature sensor 2 reading in degrees Celsius, or `None`.
 
 ##### *property* t3 *: float | None*
 
-Temperature sensor 3 reading in degrees Celsius, or None.
+Temperature sensor 3 reading in degrees Celsius, or `None`.
 
-##### *property* temperature *: float*
+##### *property* temperature *: float | None*
 
-Current temperature in degrees Celsius.
+Current temperature in degrees Celsius, or `None` if unavailable.
 
 Handles both `temp` (from list responses) and `temp_dec`
 (from status indications) field names.
@@ -4872,10 +4899,10 @@ Room index.
 
 Season setting (PLANT_OFF, WINTER, SUMMER).
 
-##### *property* set_point *: float*
+##### *property* set_point *: float | None*
 
 Target temperature in degrees Celsius (converted from
-`set_point`).
+`set_point`), or `None` if unavailable.
 
 ##### *property* status *: [ThermoZoneStatus](#aiocamedomotic.models.ThermoZoneStatus)*
 
@@ -4883,20 +4910,20 @@ Zone status (OFF, ON).
 
 ##### *property* t1 *: float | None*
 
-Temperature sensor 1 reading in degrees Celsius.
+Temperature sensor 1 reading in degrees Celsius, or `None`.
 
 ##### *property* t2 *: float | None*
 
-Temperature sensor 2 reading in degrees Celsius.
+Temperature sensor 2 reading in degrees Celsius, or `None`.
 
 ##### *property* t3 *: float | None*
 
-Temperature sensor 3 reading in degrees Celsius.
+Temperature sensor 3 reading in degrees Celsius, or `None`.
 
-##### *property* temperature *: float*
+##### *property* temperature *: float | None*
 
 Current temperature in degrees Celsius (converted from
-`temp_dec`).
+`temp_dec`), or `None` if unavailable.
 
 #### *class* aiocamedomotic.models.Timer(raw_data: dict[str, Any], auth: [Auth](#aiocamedomotic.auth.Auth))
 
@@ -5484,6 +5511,16 @@ Values:
   - SOUND_ZONE (13)
   - DIGITAL_INPUT (14)
   - TIMER (15)
+
+#### aiocamedomotic.const.TEMPERATURE_INVALID_RAW *: int* *= 61166*
+
+Raw temperature value (`0xEEEE`, i.e. `61166`) that the CAME server
+reports while the temperature probe or thermostat is unreachable (for example
+when it is unpowered during a mains power outage).
+
+Temperatures travel on the wire as integers in tenths of a degree Celsius. The
+library never converts this sentinel into a reading: every temperature property
+returns `None` instead.
 
 #### *class* aiocamedomotic.const.UpdateIndicator(\*values)
 
