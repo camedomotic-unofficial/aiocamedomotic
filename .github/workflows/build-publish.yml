@@ -65,11 +65,7 @@ jobs:
           python-version: "3.14"
 
       - name: Install Poetry
-        run: |
-          pip install --upgrade pip
-          pip install pipx
-          pipx ensurepath
-          pipx install poetry
+        run: pipx install poetry
 
       - name: Validate pyproject.toml
         run: poetry check
