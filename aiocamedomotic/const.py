@@ -71,14 +71,8 @@ class AckErrorCode(IntEnum):
 CAME_MAC_PREFIXES: tuple[str, ...] = ("00:1C:B2",)
 
 ANALOG_INVALID_RAW: int = 0xEEEE
-"""Raw analog value (``0xEEEE``, i.e. ``61166``) that the CAME server reports
-while an analog probe or thermostat is unreachable (for example when it is
-unpowered during a mains power outage).
-
-The sentinel applies to every analog reading, whatever its unit: temperatures
-(sent on the wire in tenths of a degree Celsius), humidity, pressure and so on.
-The library never converts it into a reading: every temperature property and
-every analog sensor ``value`` returns ``None`` instead.
+"""Raw value (``0xEEEE``) the server reports for any analog reading (temperature,
+humidity, ...) whose probe is unreachable; the library returns ``None`` instead.
 """
 
 # Default timeout in seconds for commands sent to the CAME server.

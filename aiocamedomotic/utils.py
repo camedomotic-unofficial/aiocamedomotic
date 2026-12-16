@@ -76,7 +76,7 @@ def _raw_analog_value(
         divisor: Scale factor the raw value is divided by (e.g. ``10`` for
             temperatures, which travel in tenths of a degree).
 
-    Returns:
+        Returns:
         The reading as a float, or ``None`` if ``raw`` is ``None`` or equals
         :data:`~aiocamedomotic.const.ANALOG_INVALID_RAW` (the probe is
         unreachable).
@@ -90,21 +90,7 @@ def _raw_analog_value(
 
 
 def _raw_temperature_to_celsius(raw: int | float | str | None) -> float | None:
-    """Convert a raw CAME temperature value to degrees Celsius.
-
-    The CAME server encodes temperatures as integers in tenths of a degree
-    Celsius (e.g., ``215`` means 21.5 °C, ``50`` means 5.0 °C).
-
-    Args:
-        raw: The raw value as reported by the server, or ``None`` if the
-            field was missing from the payload.
-
-    Returns:
-        The temperature in degrees Celsius, or ``None`` if ``raw`` is
-        ``None`` or equals
-        :data:`~aiocamedomotic.const.ANALOG_INVALID_RAW` (the probe or
-        thermostat is unreachable).
-    """
+    """Convert a raw temperature (tenths of a degree) to °C, or ``None``."""
     return _raw_analog_value(raw, divisor=10.0)
 
 
