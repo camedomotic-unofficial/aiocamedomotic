@@ -24,8 +24,8 @@ from importlib.metadata import PackageNotFoundError, version
 from .auth import Auth  # noqa: F401
 from .came_domotic_api import CameDomoticAPI  # noqa: F401
 from .const import (  # noqa: F401
+    ANALOG_INVALID_RAW,
     CAME_MAC_PREFIXES,
-    TEMPERATURE_INVALID_RAW,
     ServerFeature,
 )
 from .errors import CameDomoticServerTimeoutError  # noqa: F401

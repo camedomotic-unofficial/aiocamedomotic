@@ -70,14 +70,9 @@ class AckErrorCode(IntEnum):
 # These can be used for network autodiscovery of CAME ETI/Domo servers.
 CAME_MAC_PREFIXES: tuple[str, ...] = ("00:1C:B2",)
 
-TEMPERATURE_INVALID_RAW: int = 0xEEEE
-"""Raw temperature value (``0xEEEE``, i.e. ``61166``) that the CAME server
-reports while the temperature probe or thermostat is unreachable (for example
-when it is unpowered during a mains power outage).
-
-Temperatures travel on the wire as integers in tenths of a degree Celsius. The
-library never converts this sentinel into a reading: every temperature property
-returns ``None`` instead.
+ANALOG_INVALID_RAW: int = 0xEEEE
+"""Raw value (``0xEEEE``) the server reports for any analog reading (temperature,
+humidity, ...) whose probe is unreachable; the library returns ``None`` instead.
 """
 
 # Default timeout in seconds for commands sent to the CAME server.

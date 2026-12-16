@@ -21,7 +21,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from ..utils import EntityValidator, _raw_temperature_to_celsius
+from ..utils import (
+    EntityValidator,
+    _raw_analog_value,
+    _raw_temperature_to_celsius,
+)
 from .base import CameEntity
 
 
@@ -67,9 +71,7 @@ class AnalogIn(CameEntity):
         raw = self.raw_data.get("value")
         if self.unit == "C":
             return _raw_temperature_to_celsius(raw)
-        if raw is None:
-            return None
-        return float(raw)
+        return _raw_analog_value(raw)
 
     @property
     def unit(self) -> str:

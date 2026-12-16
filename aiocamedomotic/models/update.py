@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..const import _UPDATE_CMD_TO_DEVICE_TYPE, DeviceType, UpdateIndicator
-from ..utils import LOGGER, _raw_temperature_to_celsius
+from ..utils import LOGGER, _raw_analog_value, _raw_temperature_to_celsius
 from .base import CameEntity
 from .energy_meter import EnergyMeterType
 from .light import LightStatus, LightType
@@ -295,11 +295,8 @@ class ThermoZoneUpdate(DeviceUpdate):
 
     @property
     def dehumidifier_setpoint(self) -> float | None:
-        """Dehumidifier humidity setpoint in percent, or None if not present."""
-        val = self.raw_data.get("dehumidifier", {}).get("setpoint")
-        if val is None:
-            return None
-        return float(val)
+        """Dehumidifier humidity setpoint in percent, or ``None`` if unavailable."""
+        return _raw_analog_value(self.raw_data.get("dehumidifier", {}).get("setpoint"))
 
     @property
     def t1(self) -> float | None:
@@ -386,9 +383,7 @@ class AnalogInUpdate(DeviceUpdate):
         raw = self.raw_data.get("value")
         if self.unit == "C":
             return _raw_temperature_to_celsius(raw)
-        if raw is None:
-            return None
-        return float(raw)
+        return _raw_analog_value(raw)
 
     @property
     def unit(self) -> str:

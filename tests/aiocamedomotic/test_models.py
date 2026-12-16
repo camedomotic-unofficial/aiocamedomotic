@@ -16,7 +16,7 @@ from aiocamedomotic import Auth
 from aiocamedomotic.const import (
     _DEVICE_TYPE_TO_FEATURE,
     _UPDATE_CMD_TO_DEVICE_TYPE,
-    TEMPERATURE_INVALID_RAW,
+    ANALOG_INVALID_RAW,
     DeviceType,
     ServerFeature,
     UpdateIndicator,
@@ -721,6 +721,16 @@ class TestDeviceUpdate:
         assert update.t1 is None
         assert update.t2 is None
         assert update.t3 is None
+
+    def test_parse_thermo_zone_update_dehumidifier_setpoint_sentinel(self):
+        raw = {
+            "cmd_name": "thermo_zone_info_ind",
+            "act_id": 10,
+            "name": "Office",
+            "dehumidifier": {"enabled": 1, "setpoint": ANALOG_INVALID_RAW},
+        }
+        update = parse_update(raw)
+        assert update.dehumidifier_setpoint is None
 
     def test_parse_scenario_update(self):
         raw = {
@@ -2637,6 +2647,15 @@ class TestThermoZone:
         zone = ThermoZone(zone_data, auth_instance)
         assert zone.dehumidifier_setpoint is None
 
+    def test_dehumidifier_setpoint_sentinel(self, auth_instance):
+        zone_data = {
+            "act_id": 1,
+            "name": "Zone",
+            "dehumidifier": {"enabled": 1, "setpoint": ANALOG_INVALID_RAW},
+        }
+        zone = ThermoZone(zone_data, auth_instance)
+        assert zone.dehumidifier_setpoint is None
+
     def test_t1_t2_t3(self, thermo_zone_data_with_fan_dehumidifier, auth_instance):
         zone = ThermoZone(thermo_zone_data_with_fan_dehumidifier, auth_instance)
         assert zone.t1 == 19.0
@@ -2797,7 +2816,7 @@ class TestThermoZoneInvalidTemperature:
     @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_TEMPERATURE_FIELDS)
     def test_sentinel_returns_none(self, field, prop, auth_instance):
         zone = ThermoZone(
-            {"act_id": 1, "name": "Zone", field: TEMPERATURE_INVALID_RAW},
+            {"act_id": 1, "name": "Zone", field: ANALOG_INVALID_RAW},
             auth_instance,
         )
         assert getattr(zone, prop) is None
@@ -2824,7 +2843,7 @@ class TestThermoZoneInvalidTemperature:
             {
                 "act_id": 1,
                 "name": "Zone",
-                "temp": TEMPERATURE_INVALID_RAW,
+                "temp": ANALOG_INVALID_RAW,
                 "temp_dec": 215,
             },
             auth_instance,
@@ -3080,7 +3099,7 @@ class TestAnalogSensorInvalidValue:
 
     def test_temperature_sentinel_returns_none(self):
         sensor = AnalogSensor(
-            {"name": "T", "act_id": 1, "value": TEMPERATURE_INVALID_RAW, "unit": "C"},
+            {"name": "T", "act_id": 1, "value": ANALOG_INVALID_RAW, "unit": "C"},
             AnalogSensorType.TEMPERATURE,
         )
         assert sensor.value is None
@@ -3104,17 +3123,37 @@ class TestAnalogSensorInvalidValue:
 
     def test_celsius_unit_sentinel_returns_none_for_unknown_type(self):
         sensor = AnalogSensor(
-            {"name": "T", "act_id": 1, "value": TEMPERATURE_INVALID_RAW, "unit": "C"}
+            {"name": "T", "act_id": 1, "value": ANALOG_INVALID_RAW, "unit": "C"}
         )
         assert sensor.value is None
 
-    def test_non_temperature_sentinel_is_not_filtered(self):
-        """The sentinel is a temperature encoding: other types pass through."""
+    @pytest.mark.parametrize(
+        ("sensor_type", "unit"),
+        [
+            (AnalogSensorType.HUMIDITY, "%"),
+            (AnalogSensorType.PRESSURE, "hPa"),
+            (AnalogSensorType.UNKNOWN, ""),
+        ],
+        ids=["humidity", "pressure", "unknown"],
+    )
+    def test_non_temperature_sentinel_returns_none(self, sensor_type, unit):
         sensor = AnalogSensor(
-            {"name": "P", "act_id": 1, "value": TEMPERATURE_INVALID_RAW},
+            {"name": "S", "act_id": 1, "value": ANALOG_INVALID_RAW, "unit": unit},
+            sensor_type,
+        )
+        assert sensor.value is None
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(1013, 1013.0), (0, 0.0)],
+        ids=["positive", "zero"],
+    )
+    def test_non_temperature_valid_value_is_not_scaled(self, raw, expected):
+        sensor = AnalogSensor(
+            {"name": "P", "act_id": 1, "value": raw, "unit": "hPa"},
             AnalogSensorType.PRESSURE,
         )
-        assert sensor.value == float(TEMPERATURE_INVALID_RAW)
+        assert sensor.value == expected
 
 
 class TestAnalogIn:
@@ -3173,7 +3212,7 @@ class TestAnalogInInvalidValue:
 
     def test_temperature_sentinel_returns_none(self):
         sensor = AnalogIn(
-            {"name": "T", "act_id": 1, "value": TEMPERATURE_INVALID_RAW, "unit": "C"}
+            {"name": "T", "act_id": 1, "value": ANALOG_INVALID_RAW, "unit": "C"}
         )
         assert sensor.value is None
 
@@ -3191,11 +3230,21 @@ class TestAnalogInInvalidValue:
         sensor = AnalogIn({"name": "T", "act_id": 1, "value": raw, "unit": "C"})
         assert sensor.value == expected
 
-    def test_non_temperature_sentinel_is_not_filtered(self):
+    @pytest.mark.parametrize("unit", ["%", "hPa", ""])
+    def test_non_temperature_sentinel_returns_none(self, unit):
         sensor = AnalogIn(
-            {"name": "H", "act_id": 1, "value": TEMPERATURE_INVALID_RAW, "unit": "%"}
+            {"name": "S", "act_id": 1, "value": ANALOG_INVALID_RAW, "unit": unit}
         )
-        assert sensor.value == float(TEMPERATURE_INVALID_RAW)
+        assert sensor.value is None
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(55, 55.0), (0, 0.0)],
+        ids=["positive", "zero"],
+    )
+    def test_non_temperature_valid_value_is_not_scaled(self, raw, expected):
+        sensor = AnalogIn({"name": "H", "act_id": 1, "value": raw, "unit": "%"})
+        assert sensor.value == expected
 
 
 class TestThermoZoneUpdate:
@@ -3330,7 +3379,7 @@ class TestAnalogInUpdateInvalidValue:
             {
                 "cmd_name": "analogin_status_ind",
                 "act_id": 1,
-                "value": TEMPERATURE_INVALID_RAW,
+                "value": ANALOG_INVALID_RAW,
                 "unit": "C",
             }
         )
@@ -3351,6 +3400,29 @@ class TestAnalogInUpdateInvalidValue:
     def test_temperature_valid_value_is_converted(self, raw, expected):
         update = parse_update(
             {"cmd_name": "analogin_status_ind", "act_id": 1, "value": raw, "unit": "C"}
+        )
+        assert update.value == expected
+
+    @pytest.mark.parametrize("unit", ["%", "hPa", ""])
+    def test_non_temperature_sentinel_returns_none(self, unit):
+        update = parse_update(
+            {
+                "cmd_name": "analogin_status_ind",
+                "act_id": 1,
+                "value": ANALOG_INVALID_RAW,
+                "unit": unit,
+            }
+        )
+        assert update.value is None
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(55, 55.0), (0, 0.0)],
+        ids=["positive", "zero"],
+    )
+    def test_non_temperature_valid_value_is_not_scaled(self, raw, expected):
+        update = parse_update(
+            {"cmd_name": "analogin_status_ind", "act_id": 1, "value": raw, "unit": "%"}
         )
         assert update.value == expected
 

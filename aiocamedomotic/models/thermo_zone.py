@@ -23,6 +23,7 @@ from ..const import _CommandName
 from ..utils import (
     LOGGER,
     EntityValidator,
+    _raw_analog_value,
     _raw_temperature_to_celsius,
 )
 from .base import CameEntity
@@ -103,7 +104,7 @@ class ThermoZone(CameEntity):
     Temperature values from the API are integers multiplied by 10
     (e.g., 215 = 21.5 degrees C). Properties in this class return
     converted float values in degrees, or ``None`` when missing or
-    unavailable (see :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`).
+    unavailable (see :data:`~aiocamedomotic.const.ANALOG_INVALID_RAW`).
 
     Raises:
         ValueError: If ``name`` or ``act_id`` keys are missing from the
@@ -250,11 +251,8 @@ class ThermoZone(CameEntity):
 
     @property
     def dehumidifier_setpoint(self) -> float | None:
-        """Dehumidifier humidity setpoint in percent, or None if not set."""
-        val = self.raw_data.get("dehumidifier", {}).get("setpoint")
-        if val is None:
-            return None
-        return float(val)
+        """Dehumidifier humidity setpoint in percent, or ``None`` if unavailable."""
+        return _raw_analog_value(self.raw_data.get("dehumidifier", {}).get("setpoint"))
 
     @property
     def t1(self) -> float | None:
@@ -515,9 +513,7 @@ class AnalogSensor(CameEntity):
         )
         if is_temperature:
             return _raw_temperature_to_celsius(raw)
-        if raw is None:
-            return None
-        return float(raw)
+        return _raw_analog_value(raw)
 
     @property
     def unit(self) -> str:
