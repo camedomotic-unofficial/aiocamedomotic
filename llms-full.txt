@@ -663,8 +663,7 @@ ID: 52, Name: Bedroom, Temperature: 19.5°C, Setpoint: 20.0°C, Mode: ThermoZone
 
 **NOTE:**
 Temperature properties (also on `ThermoZoneUpdate`) are `None` when
-the reading is missing or the thermostat is unreachable (see
-[`TEMPERATURE_INVALID_RAW`](#aiocamedomotic.const.TEMPERATURE_INVALID_RAW)).
+missing or unreachable (see [`ANALOG_INVALID_RAW`](#aiocamedomotic.const.ANALOG_INVALID_RAW)).
 
 **Controlling thermoregulation zones:**
 
@@ -832,7 +831,7 @@ Name: Barometric Pressure, Type: AnalogSensorType.PRESSURE, Value: 1013, Unit: h
 
 **NOTE:**
 `value` (also on `AnalogIn` and `AnalogInUpdate`) is `None` when
-the reading is missing or the probe is unreachable.
+missing or unreachable ([`ANALOG_INVALID_RAW`](#aiocamedomotic.const.ANALOG_INVALID_RAW)).
 
 **Filtering by sensor type:**
 
@@ -4651,7 +4650,7 @@ including temperature readings, setpoint, operating mode, and season.
 Temperature values from the API are integers multiplied by 10
 (e.g., 215 = 21.5 degrees C). Properties in this class return
 converted float values in degrees, or `None` when missing or
-unavailable (see [`TEMPERATURE_INVALID_RAW`](#aiocamedomotic.const.TEMPERATURE_INVALID_RAW)).
+unavailable (see [`ANALOG_INVALID_RAW`](#aiocamedomotic.const.ANALOG_INVALID_RAW)).
 
 * **Raises:**
   **ValueError** – If `name` or `act_id` keys are missing from the
@@ -4733,7 +4732,7 @@ Whether the dehumidifier is enabled for this zone.
 
 ##### *property* dehumidifier_setpoint *: float | None*
 
-Dehumidifier humidity setpoint in percent, or None if not set.
+Dehumidifier humidity setpoint in percent, or `None` if unavailable.
 
 ##### *property* fan_speed *: [ThermoZoneFanSpeed](#aiocamedomotic.models.ThermoZoneFanSpeed)*
 
@@ -4877,7 +4876,7 @@ Whether the dehumidifier is enabled.
 
 ##### *property* dehumidifier_setpoint *: float | None*
 
-Dehumidifier humidity setpoint in percent, or None if not present.
+Dehumidifier humidity setpoint in percent, or `None` if unavailable.
 
 ##### *property* fan_speed *: [ThermoZoneFanSpeed](#aiocamedomotic.models.ThermoZoneFanSpeed)*
 
@@ -5448,6 +5447,11 @@ Parse a raw update dict into the appropriate typed
 
 Constants for the CAME Domotic API.
 
+#### aiocamedomotic.const.ANALOG_INVALID_RAW *: int* *= 61166*
+
+Raw value (`0xEEEE`) the server reports for any analog reading (temperature,
+humidity, …) whose probe is unreachable; the library returns `None` instead.
+
 #### *class* aiocamedomotic.const.AckErrorCode(\*values)
 
 ACK error codes returned by the CAME Domotic server.
@@ -5511,16 +5515,6 @@ Values:
   - SOUND_ZONE (13)
   - DIGITAL_INPUT (14)
   - TIMER (15)
-
-#### aiocamedomotic.const.TEMPERATURE_INVALID_RAW *: int* *= 61166*
-
-Raw temperature value (`0xEEEE`, i.e. `61166`) that the CAME server
-reports while the temperature probe or thermostat is unreachable (for example
-when it is unpowered during a mains power outage).
-
-Temperatures travel on the wire as integers in tenths of a degree Celsius. The
-library never converts this sentinel into a reading: every temperature property
-returns `None` instead.
 
 #### *class* aiocamedomotic.const.UpdateIndicator(\*values)
 
