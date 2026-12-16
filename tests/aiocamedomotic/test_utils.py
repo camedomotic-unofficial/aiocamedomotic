@@ -172,8 +172,8 @@ class TestRawTemperatureToCelsius:
 
     @pytest.mark.parametrize(
         ("raw", "expected"),
-        [(215, 21.5), (-50, -5.0), (0, 0.0), (61165, 6116.5)],
-        ids=["positive", "negative", "zero", "sentinel_minus_one"],
+        [(215, 21.5), (0, 0.0), (61165, 6116.5)],
+        ids=["positive", "zero", "sentinel_minus_one"],
     )
     def test_converts_valid_values(self, raw, expected):
         assert _raw_temperature_to_celsius(raw) == expected

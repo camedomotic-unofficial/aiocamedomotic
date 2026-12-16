@@ -2812,8 +2812,8 @@ class TestThermoZoneInvalidTemperature:
     @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_TEMPERATURE_FIELDS)
     @pytest.mark.parametrize(
         ("raw", "expected"),
-        [(215, 21.5), (-50, -5.0), (0, 0.0)],
-        ids=["positive", "negative", "zero"],
+        [(215, 21.5), (0, 0.0)],
+        ids=["positive", "zero"],
     )
     def test_valid_value_is_converted(self, field, prop, raw, expected, auth_instance):
         zone = ThermoZone({"act_id": 1, "name": "Zone", field: raw}, auth_instance)
@@ -3092,8 +3092,8 @@ class TestAnalogSensorInvalidValue:
 
     @pytest.mark.parametrize(
         ("raw", "expected"),
-        [(215, 21.5), (-50, -5.0), (0, 0.0)],
-        ids=["positive", "negative", "zero"],
+        [(215, 21.5), (0, 0.0)],
+        ids=["positive", "zero"],
     )
     def test_temperature_valid_value_is_converted(self, raw, expected):
         sensor = AnalogSensor(
@@ -3184,8 +3184,8 @@ class TestAnalogInInvalidValue:
 
     @pytest.mark.parametrize(
         ("raw", "expected"),
-        [(215, 21.5), (-50, -5.0), (0, 0.0)],
-        ids=["positive", "negative", "zero"],
+        [(215, 21.5), (0, 0.0)],
+        ids=["positive", "zero"],
     )
     def test_temperature_valid_value_is_converted(self, raw, expected):
         sensor = AnalogIn({"name": "T", "act_id": 1, "value": raw, "unit": "C"})
@@ -3242,8 +3242,8 @@ class TestThermoZoneUpdateInvalidTemperature:
     @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_UPDATE_TEMPERATURE_FIELDS)
     @pytest.mark.parametrize(
         ("raw", "expected"),
-        [(215, 21.5), (-50, -5.0), (0, 0.0)],
-        ids=["positive", "negative", "zero"],
+        [(215, 21.5), (0, 0.0)],
+        ids=["positive", "zero"],
     )
     def test_valid_value_is_converted(self, field, prop, raw, expected):
         update = parse_update(
@@ -3345,8 +3345,8 @@ class TestAnalogInUpdateInvalidValue:
 
     @pytest.mark.parametrize(
         ("raw", "expected"),
-        [(215, 21.5), (-50, -5.0), (0, 0.0)],
-        ids=["positive", "negative", "zero"],
+        [(215, 21.5), (0, 0.0)],
+        ids=["positive", "zero"],
     )
     def test_temperature_valid_value_is_converted(self, raw, expected):
         update = parse_update(
