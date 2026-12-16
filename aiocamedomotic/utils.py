@@ -64,12 +64,15 @@ async def async_is_came_endpoint(
             await session.close()
 
 
-def _raw_analog_value(raw: int | float | None, divisor: float = 1.0) -> float | None:
+def _raw_analog_value(
+    raw: int | float | str | None, divisor: float = 1.0
+) -> float | None:
     """Convert a raw CAME analog value to a float reading.
 
     Args:
-        raw: The raw value as reported by the server, or ``None`` if the
-            field was missing from the payload.
+        raw: The raw value as reported by the server (a number, or its string
+            representation), or ``None`` if the field was missing from the
+            payload.
         divisor: Scale factor the raw value is divided by (e.g. ``10`` for
             temperatures, which travel in tenths of a degree).
 
@@ -78,12 +81,15 @@ def _raw_analog_value(raw: int | float | None, divisor: float = 1.0) -> float | 
         :data:`~aiocamedomotic.const.ANALOG_INVALID_RAW` (the probe is
         unreachable).
     """
-    if raw is None or raw == ANALOG_INVALID_RAW:
+    if raw is None:
         return None
-    return raw / divisor
+    value = float(raw)
+    if value == ANALOG_INVALID_RAW:
+        return None
+    return value / divisor
 
 
-def _raw_temperature_to_celsius(raw: int | float | None) -> float | None:
+def _raw_temperature_to_celsius(raw: int | float | str | None) -> float | None:
     """Convert a raw CAME temperature value to degrees Celsius.
 
     The CAME server encodes temperatures as integers in tenths of a degree

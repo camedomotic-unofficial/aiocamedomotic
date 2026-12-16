@@ -295,11 +295,8 @@ class ThermoZoneUpdate(DeviceUpdate):
 
     @property
     def dehumidifier_setpoint(self) -> float | None:
-        """Dehumidifier humidity setpoint in percent, or None if not present."""
-        val = self.raw_data.get("dehumidifier", {}).get("setpoint")
-        if val is None:
-            return None
-        return float(val)
+        """Dehumidifier humidity setpoint in percent, or ``None`` if unavailable."""
+        return _raw_analog_value(self.raw_data.get("dehumidifier", {}).get("setpoint"))
 
     @property
     def t1(self) -> float | None:

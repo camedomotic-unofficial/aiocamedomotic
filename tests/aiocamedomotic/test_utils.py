@@ -208,3 +208,12 @@ class TestRawAnalogValue:
 
     def test_returns_none_for_sentinel(self):
         assert _raw_analog_value(ANALOG_INVALID_RAW) is None
+
+    def test_converts_numeric_string(self):
+        assert _raw_analog_value("47") == 47.0
+
+    def test_applies_divisor_to_numeric_string(self):
+        assert _raw_analog_value("215", divisor=10.0) == 21.5
+
+    def test_returns_none_for_sentinel_as_string(self):
+        assert _raw_analog_value(str(ANALOG_INVALID_RAW)) is None

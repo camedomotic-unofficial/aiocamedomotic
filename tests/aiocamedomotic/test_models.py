@@ -722,6 +722,16 @@ class TestDeviceUpdate:
         assert update.t2 is None
         assert update.t3 is None
 
+    def test_parse_thermo_zone_update_dehumidifier_setpoint_sentinel(self):
+        raw = {
+            "cmd_name": "thermo_zone_info_ind",
+            "act_id": 10,
+            "name": "Office",
+            "dehumidifier": {"enabled": 1, "setpoint": ANALOG_INVALID_RAW},
+        }
+        update = parse_update(raw)
+        assert update.dehumidifier_setpoint is None
+
     def test_parse_scenario_update(self):
         raw = {
             "cmd_name": "scenario_status_ind",
@@ -2634,6 +2644,15 @@ class TestThermoZone:
 
     def test_dehumidifier_setpoint_missing(self, auth_instance):
         zone_data = {"act_id": 1, "name": "Minimal Zone"}
+        zone = ThermoZone(zone_data, auth_instance)
+        assert zone.dehumidifier_setpoint is None
+
+    def test_dehumidifier_setpoint_sentinel(self, auth_instance):
+        zone_data = {
+            "act_id": 1,
+            "name": "Zone",
+            "dehumidifier": {"enabled": 1, "setpoint": ANALOG_INVALID_RAW},
+        }
         zone = ThermoZone(zone_data, auth_instance)
         assert zone.dehumidifier_setpoint is None
 
