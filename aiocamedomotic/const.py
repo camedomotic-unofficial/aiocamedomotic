@@ -81,9 +81,6 @@ The library never converts it into a reading: every temperature property and
 every analog sensor ``value`` returns ``None`` instead.
 """
 
-TEMPERATURE_INVALID_RAW: int = ANALOG_INVALID_RAW
-"""Alias of :data:`ANALOG_INVALID_RAW`, kept for backward compatibility."""
-
 # Default timeout in seconds for commands sent to the CAME server.
 _DEFAULT_COMMAND_TIMEOUT: int = 30
 
