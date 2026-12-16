@@ -45,6 +45,14 @@ repos:
         types: [python]
         pass_filenames: false
         always_run: true
+      # Same command as the code-quality job in CI
+      - id: pylint
+        name: pylint
+        entry: pylint --disable=W,R,C aiocamedomotic
+        language: system
+        types: [python]
+        files: ^aiocamedomotic/
+        pass_filenames: false
 
   - repo: https://github.com/pre-commit/mirrors-prettier
     rev: v4.0.0-alpha.8
