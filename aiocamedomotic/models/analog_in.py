@@ -62,13 +62,8 @@ class AnalogIn(CameEntity):
 
     @property
     def value(self) -> float | None:
-        """Sensor reading in the unit reported by :attr:`unit`, or ``None``.
-
-        Returns ``None`` when the ``value`` field is missing. For
-        temperature sensors (unit ``'C'``), also returns ``None`` when the
-        server reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (probe unreachable).
-        """
+        """Sensor reading in the unit reported by :attr:`unit`, or ``None`` if
+        unavailable."""
         raw = self.raw_data.get("value")
         if self.unit == "C":
             return raw_temperature_to_celsius(raw)

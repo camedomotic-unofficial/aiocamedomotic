@@ -102,11 +102,8 @@ class ThermoZone(CameEntity):
 
     Temperature values from the API are integers multiplied by 10
     (e.g., 215 = 21.5 degrees C). Properties in this class return
-    converted float values in degrees, or ``None`` when the value is
-    missing from the payload or equals
-    :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW` (reported by the
-    server while the thermostat or probe is unreachable, e.g. during a
-    mains power outage).
+    converted float values in degrees, or ``None`` when missing or
+    unavailable (see :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`).
 
     Raises:
         ValueError: If ``name`` or ``act_id`` keys are missing from the
@@ -169,10 +166,6 @@ class ThermoZone(CameEntity):
 
         Handles both ``temp`` (from list responses) and ``temp_dec``
         (from status indications) field names.
-
-        Returns ``None`` when neither field is present, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (thermostat unreachable).
         """
         return raw_temperature_to_celsius(
             self.raw_data.get("temp", self.raw_data.get("temp_dec"))
@@ -199,12 +192,7 @@ class ThermoZone(CameEntity):
 
     @property
     def set_point(self) -> float | None:
-        """Target temperature in degrees Celsius, or ``None`` if unavailable.
-
-        Returns ``None`` when the field is missing, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (thermostat unreachable).
-        """
+        """Target temperature in degrees Celsius, or ``None`` if unavailable."""
         return raw_temperature_to_celsius(self.raw_data.get("set_point"))
 
     @property
@@ -228,11 +216,7 @@ class ThermoZone(CameEntity):
 
     @property
     def antifreeze(self) -> float | None:
-        """Antifreeze temperature in degrees Celsius, or ``None`` if unavailable.
-
-        Returns ``None`` when the field is missing, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`.
-        """
+        """Antifreeze temperature in degrees Celsius, or ``None`` if unavailable."""
         return raw_temperature_to_celsius(self.raw_data.get("antifreeze"))
 
     @property
@@ -274,32 +258,17 @@ class ThermoZone(CameEntity):
 
     @property
     def t1(self) -> float | None:
-        """Temperature sensor 1 reading in degrees Celsius, or ``None``.
-
-        Returns ``None`` when the field is missing, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (probe unreachable).
-        """
+        """Temperature sensor 1 reading in degrees Celsius, or ``None``."""
         return raw_temperature_to_celsius(self.raw_data.get("t1"))
 
     @property
     def t2(self) -> float | None:
-        """Temperature sensor 2 reading in degrees Celsius, or ``None``.
-
-        Returns ``None`` when the field is missing, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (probe unreachable).
-        """
+        """Temperature sensor 2 reading in degrees Celsius, or ``None``."""
         return raw_temperature_to_celsius(self.raw_data.get("t2"))
 
     @property
     def t3(self) -> float | None:
-        """Temperature sensor 3 reading in degrees Celsius, or ``None``.
-
-        Returns ``None`` when the field is missing, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (probe unreachable).
-        """
+        """Temperature sensor 3 reading in degrees Celsius, or ``None``."""
         return raw_temperature_to_celsius(self.raw_data.get("t3"))
 
     @property
@@ -434,10 +403,8 @@ class ThermoZone(CameEntity):
             mode: Operating mode to set.
 
         Raises:
-            ValueError: If ``mode`` is ``UNKNOWN``, or if the zone has no
-                valid current set point (:attr:`set_point` is ``None``). In
-                the latter case, use :meth:`async_set_config` and pass an
-                explicit ``set_point``.
+            ValueError: If ``mode`` is ``UNKNOWN`` or :attr:`set_point` is
+                ``None`` (use :meth:`async_set_config` instead).
             CameDomoticAuthError: If the authentication fails.
             CameDomoticServerError: If the server returns an error.
         """
@@ -451,9 +418,8 @@ class ThermoZone(CameEntity):
 
         Raises:
             ValueError: If ``fan_speed`` or the current mode is ``UNKNOWN``,
-                or if the zone has no valid current set point
-                (:attr:`set_point` is ``None``). In the latter case, use
-                :meth:`async_set_config` and pass an explicit ``set_point``.
+                or :attr:`set_point` is ``None`` (use :meth:`async_set_config`
+                instead).
             CameDomoticAuthError: If the authentication fails.
             CameDomoticServerError: If the server returns an error.
         """
@@ -462,12 +428,7 @@ class ThermoZone(CameEntity):
         )
 
     def _require_set_point(self) -> float:
-        """Return the current set point, failing if it is not available.
-
-        Used by the setters that keep the current target temperature: they
-        cannot forward a set point the server did not report (missing field,
-        or :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW` while the
-        thermostat is unreachable).
+        """Return the current set point, for setters that keep it unchanged.
 
         Raises:
             ValueError: If :attr:`set_point` is ``None``.
@@ -546,15 +507,13 @@ class AnalogSensor(CameEntity):
 
     @property
     def value(self) -> float | None:
-        """Sensor reading in the unit reported by ``unit``, or ``None``.
-
-        Returns ``None`` when the ``value`` field is missing. For
-        temperature sensors, also returns ``None`` when the server reports
-        :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW` (probe
-        unreachable).
-        """
+        """Sensor reading in the unit reported by ``unit``, or ``None`` if
+        unavailable."""
         raw = self.raw_data.get("value")
-        if self.sensor_type == AnalogSensorType.TEMPERATURE:
+        is_temperature = self.sensor_type == AnalogSensorType.TEMPERATURE or (
+            self.sensor_type == AnalogSensorType.UNKNOWN and self.unit == "C"
+        )
+        if is_temperature:
             return raw_temperature_to_celsius(raw)
         if raw is None:
             return None

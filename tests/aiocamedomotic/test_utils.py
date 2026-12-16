@@ -183,6 +183,3 @@ class TestRawTemperatureToCelsius:
 
     def test_returns_none_for_sentinel(self):
         assert raw_temperature_to_celsius(TEMPERATURE_INVALID_RAW) is None
-
-    def test_returns_none_for_sentinel_literal(self):
-        assert raw_temperature_to_celsius(0xEEEE) is None

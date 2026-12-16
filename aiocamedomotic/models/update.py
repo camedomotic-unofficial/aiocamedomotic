@@ -255,12 +255,7 @@ class ThermoZoneUpdate(DeviceUpdate):
     @property
     def temperature(self) -> float | None:
         """Current temperature in degrees Celsius (converted from
-        ``temp_dec``), or ``None`` if unavailable.
-
-        Returns ``None`` when the field is missing, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (thermostat unreachable).
-        """
+        ``temp_dec``), or ``None`` if unavailable."""
         return raw_temperature_to_celsius(self.raw_data.get("temp_dec"))
 
     @property
@@ -274,12 +269,7 @@ class ThermoZoneUpdate(DeviceUpdate):
     @property
     def set_point(self) -> float | None:
         """Target temperature in degrees Celsius (converted from
-        ``set_point``), or ``None`` if unavailable.
-
-        Returns ``None`` when the field is missing, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (thermostat unreachable).
-        """
+        ``set_point``), or ``None`` if unavailable."""
         return raw_temperature_to_celsius(self.raw_data.get("set_point"))
 
     @property
@@ -313,32 +303,17 @@ class ThermoZoneUpdate(DeviceUpdate):
 
     @property
     def t1(self) -> float | None:
-        """Temperature sensor 1 reading in degrees Celsius, or ``None``.
-
-        Returns ``None`` when the field is missing, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (probe unreachable).
-        """
+        """Temperature sensor 1 reading in degrees Celsius, or ``None``."""
         return raw_temperature_to_celsius(self.raw_data.get("t1"))
 
     @property
     def t2(self) -> float | None:
-        """Temperature sensor 2 reading in degrees Celsius, or ``None``.
-
-        Returns ``None`` when the field is missing, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (probe unreachable).
-        """
+        """Temperature sensor 2 reading in degrees Celsius, or ``None``."""
         return raw_temperature_to_celsius(self.raw_data.get("t2"))
 
     @property
     def t3(self) -> float | None:
-        """Temperature sensor 3 reading in degrees Celsius, or ``None``.
-
-        Returns ``None`` when the field is missing, or when the server
-        reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (probe unreachable).
-        """
+        """Temperature sensor 3 reading in degrees Celsius, or ``None``."""
         return raw_temperature_to_celsius(self.raw_data.get("t3"))
 
 
@@ -407,13 +382,7 @@ class AnalogInUpdate(DeviceUpdate):
 
     @property
     def value(self) -> float | None:
-        """Sensor reading, with temperature scaling applied for unit ``'C'``.
-
-        Returns ``None`` when the ``value`` field is missing. For
-        temperature sensors (unit ``'C'``), also returns ``None`` when the
-        server reports :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`
-        (probe unreachable).
-        """
+        """Sensor reading (scaled for unit ``'C'``), or ``None`` if unavailable."""
         raw = self.raw_data.get("value")
         if self.unit == "C":
             return raw_temperature_to_celsius(raw)

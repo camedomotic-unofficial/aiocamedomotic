@@ -2802,8 +2802,10 @@ class TestThermoZoneInvalidTemperature:
         )
         assert getattr(zone, prop) is None
 
-    @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_TEMPERATURE_FIELDS)
-    def test_missing_field_returns_none(self, field, prop, auth_instance):
+    @pytest.mark.parametrize(
+        "prop", dict.fromkeys(prop for _, prop in THERMO_ZONE_TEMPERATURE_FIELDS)
+    )
+    def test_missing_field_returns_none(self, prop, auth_instance):
         zone = ThermoZone({"act_id": 1, "name": "Zone"}, auth_instance)
         assert getattr(zone, prop) is None
 
@@ -2849,7 +2851,6 @@ class TestThermoZoneInvalidTemperature:
 class TestThermoZoneSettersWithoutSetPoint:
     """Setters that forward the current set point when it is unavailable."""
 
-    @pytest.mark.asyncio
     @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
     async def test_async_set_mode_sentinel_set_point_raises(
         self, mock_send_command, auth_instance
@@ -2862,7 +2863,6 @@ class TestThermoZoneSettersWithoutSetPoint:
             await zone.async_set_mode(ThermoZoneMode.MANUAL)
         mock_send_command.assert_not_called()
 
-    @pytest.mark.asyncio
     @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
     async def test_async_set_mode_missing_set_point_raises(
         self, mock_send_command, auth_instance
@@ -2872,7 +2872,6 @@ class TestThermoZoneSettersWithoutSetPoint:
             await zone.async_set_mode(ThermoZoneMode.MANUAL)
         mock_send_command.assert_not_called()
 
-    @pytest.mark.asyncio
     @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
     async def test_async_set_fan_speed_sentinel_set_point_raises(
         self, mock_send_command, auth_instance
@@ -2885,7 +2884,6 @@ class TestThermoZoneSettersWithoutSetPoint:
             await zone.async_set_fan_speed(ThermoZoneFanSpeed.SLOW)
         mock_send_command.assert_not_called()
 
-    @pytest.mark.asyncio
     @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
     async def test_async_set_fan_speed_missing_set_point_raises(
         self, mock_send_command, auth_instance
@@ -2895,7 +2893,6 @@ class TestThermoZoneSettersWithoutSetPoint:
             await zone.async_set_fan_speed(ThermoZoneFanSpeed.SLOW)
         mock_send_command.assert_not_called()
 
-    @pytest.mark.asyncio
     @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
     async def test_async_set_temperature_with_sentinel_set_point(
         self, mock_send_command, auth_instance
@@ -2909,7 +2906,6 @@ class TestThermoZoneSettersWithoutSetPoint:
         assert call_payload["set_point"] == 215
         assert zone.set_point == 21.5
 
-    @pytest.mark.asyncio
     @patch.object(Auth, "async_send_command", new_callable=AsyncMock)
     async def test_async_set_config_with_sentinel_set_point(
         self, mock_send_command, auth_instance
@@ -3106,6 +3102,12 @@ class TestAnalogSensorInvalidValue:
         )
         assert sensor.value == expected
 
+    def test_celsius_unit_sentinel_returns_none_for_unknown_type(self):
+        sensor = AnalogSensor(
+            {"name": "T", "act_id": 1, "value": TEMPERATURE_INVALID_RAW, "unit": "C"}
+        )
+        assert sensor.value is None
+
     def test_non_temperature_sentinel_is_not_filtered(self):
         """The sentinel is a temperature encoding: other types pass through."""
         sensor = AnalogSensor(
@@ -3229,8 +3231,10 @@ class TestThermoZoneUpdateInvalidTemperature:
         assert isinstance(update, ThermoZoneUpdate)
         assert getattr(update, prop) is None
 
-    @pytest.mark.parametrize(("field", "prop"), THERMO_ZONE_UPDATE_TEMPERATURE_FIELDS)
-    def test_missing_field_returns_none(self, field, prop):
+    @pytest.mark.parametrize(
+        "prop", [prop for _, prop in THERMO_ZONE_UPDATE_TEMPERATURE_FIELDS]
+    )
+    def test_missing_field_returns_none(self, prop):
         update = parse_update({"cmd_name": "thermo_zone_info_ind", "act_id": 1})
         assert isinstance(update, ThermoZoneUpdate)
         assert getattr(update, prop) is None
