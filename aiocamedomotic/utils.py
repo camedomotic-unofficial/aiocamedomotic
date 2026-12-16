@@ -64,11 +64,11 @@ async def async_is_came_endpoint(
             await session.close()
 
 
-def raw_temperature_to_celsius(raw: int | float | None) -> float | None:
+def _raw_temperature_to_celsius(raw: int | float | None) -> float | None:
     """Convert a raw CAME temperature value to degrees Celsius.
 
     The CAME server encodes temperatures as integers in tenths of a degree
-    Celsius (e.g., ``215`` means 21.5 °C, ``-50`` means -5.0 °C).
+    Celsius (e.g., ``215`` means 21.5 °C, ``50`` means 5.0 °C).
 
     Args:
         raw: The raw value as reported by the server, or ``None`` if the

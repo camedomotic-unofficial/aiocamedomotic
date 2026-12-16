@@ -23,7 +23,7 @@ from ..const import _CommandName
 from ..utils import (
     LOGGER,
     EntityValidator,
-    raw_temperature_to_celsius,
+    _raw_temperature_to_celsius,
 )
 from .base import CameEntity
 from .profiles import ThermoProfile
@@ -167,7 +167,7 @@ class ThermoZone(CameEntity):
         Handles both ``temp`` (from list responses) and ``temp_dec``
         (from status indications) field names.
         """
-        return raw_temperature_to_celsius(
+        return _raw_temperature_to_celsius(
             self.raw_data.get("temp", self.raw_data.get("temp_dec"))
         )
 
@@ -193,7 +193,7 @@ class ThermoZone(CameEntity):
     @property
     def set_point(self) -> float | None:
         """Target temperature in degrees Celsius, or ``None`` if unavailable."""
-        return raw_temperature_to_celsius(self.raw_data.get("set_point"))
+        return _raw_temperature_to_celsius(self.raw_data.get("set_point"))
 
     @property
     def season(self) -> ThermoZoneSeason:
@@ -217,7 +217,7 @@ class ThermoZone(CameEntity):
     @property
     def antifreeze(self) -> float | None:
         """Antifreeze temperature in degrees Celsius, or ``None`` if unavailable."""
-        return raw_temperature_to_celsius(self.raw_data.get("antifreeze"))
+        return _raw_temperature_to_celsius(self.raw_data.get("antifreeze"))
 
     @property
     def leaf(self) -> bool:
@@ -259,17 +259,17 @@ class ThermoZone(CameEntity):
     @property
     def t1(self) -> float | None:
         """Temperature sensor 1 reading in degrees Celsius, or ``None``."""
-        return raw_temperature_to_celsius(self.raw_data.get("t1"))
+        return _raw_temperature_to_celsius(self.raw_data.get("t1"))
 
     @property
     def t2(self) -> float | None:
         """Temperature sensor 2 reading in degrees Celsius, or ``None``."""
-        return raw_temperature_to_celsius(self.raw_data.get("t2"))
+        return _raw_temperature_to_celsius(self.raw_data.get("t2"))
 
     @property
     def t3(self) -> float | None:
         """Temperature sensor 3 reading in degrees Celsius, or ``None``."""
-        return raw_temperature_to_celsius(self.raw_data.get("t3"))
+        return _raw_temperature_to_celsius(self.raw_data.get("t3"))
 
     @property
     def profile_data(self) -> list[str]:
@@ -514,7 +514,7 @@ class AnalogSensor(CameEntity):
             self.sensor_type == AnalogSensorType.UNKNOWN and self.unit == "C"
         )
         if is_temperature:
-            return raw_temperature_to_celsius(raw)
+            return _raw_temperature_to_celsius(raw)
         if raw is None:
             return None
         return float(raw)

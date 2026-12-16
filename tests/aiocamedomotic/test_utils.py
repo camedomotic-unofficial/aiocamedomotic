@@ -11,7 +11,7 @@ import aiohttp
 import pytest
 
 from aiocamedomotic.const import TEMPERATURE_INVALID_RAW
-from aiocamedomotic.utils import async_is_came_endpoint, raw_temperature_to_celsius
+from aiocamedomotic.utils import _raw_temperature_to_celsius, async_is_came_endpoint
 
 
 class TestAsyncIsCameEndpoint:
@@ -168,7 +168,7 @@ class TestAsyncIsCameEndpoint:
 
 
 class TestRawTemperatureToCelsius:
-    """Tests for the raw_temperature_to_celsius helper."""
+    """Tests for the _raw_temperature_to_celsius helper."""
 
     @pytest.mark.parametrize(
         ("raw", "expected"),
@@ -176,10 +176,10 @@ class TestRawTemperatureToCelsius:
         ids=["positive", "negative", "zero", "sentinel_minus_one"],
     )
     def test_converts_valid_values(self, raw, expected):
-        assert raw_temperature_to_celsius(raw) == expected
+        assert _raw_temperature_to_celsius(raw) == expected
 
     def test_returns_none_for_missing_value(self):
-        assert raw_temperature_to_celsius(None) is None
+        assert _raw_temperature_to_celsius(None) is None
 
     def test_returns_none_for_sentinel(self):
-        assert raw_temperature_to_celsius(TEMPERATURE_INVALID_RAW) is None
+        assert _raw_temperature_to_celsius(TEMPERATURE_INVALID_RAW) is None

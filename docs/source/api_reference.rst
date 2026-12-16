@@ -37,8 +37,6 @@ Utilities
 
 .. autofunction:: aiocamedomotic.utils.async_is_came_endpoint
 
-.. autofunction:: aiocamedomotic.utils.raw_temperature_to_celsius
-
 .. automodule:: aiocamedomotic.anonymizer
    :members: TRAFFIC_LOGGER
 
