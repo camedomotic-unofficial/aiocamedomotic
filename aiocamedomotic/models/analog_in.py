@@ -21,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from ..utils import EntityValidator
+from ..utils import EntityValidator, _raw_temperature_to_celsius
 from .base import CameEntity
 
 
@@ -61,11 +61,14 @@ class AnalogIn(CameEntity):
         return self.raw_data["name"]
 
     @property
-    def value(self) -> float:
-        """Sensor reading in the unit reported by :attr:`unit`."""
-        raw = self.raw_data.get("value", 0)
+    def value(self) -> float | None:
+        """Sensor reading in the unit reported by :attr:`unit`, or ``None`` if
+        unavailable."""
+        raw = self.raw_data.get("value")
         if self.unit == "C":
-            return raw / 10.0
+            return _raw_temperature_to_celsius(raw)
+        if raw is None:
+            return None
         return float(raw)
 
     @property

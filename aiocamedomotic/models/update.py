@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..const import _UPDATE_CMD_TO_DEVICE_TYPE, DeviceType, UpdateIndicator
-from ..utils import LOGGER
+from ..utils import LOGGER, _raw_temperature_to_celsius
 from .base import CameEntity
 from .energy_meter import EnergyMeterType
 from .light import LightStatus, LightType
@@ -253,11 +253,10 @@ class ThermoZoneUpdate(DeviceUpdate):
             return ThermoZoneStatus.OFF
 
     @property
-    def temperature(self) -> float:
+    def temperature(self) -> float | None:
         """Current temperature in degrees Celsius (converted from
-        ``temp_dec``).
-        """
-        return self.raw_data.get("temp_dec", 0) / 10.0
+        ``temp_dec``), or ``None`` if unavailable."""
+        return _raw_temperature_to_celsius(self.raw_data.get("temp_dec"))
 
     @property
     def mode(self) -> ThermoZoneMode:
@@ -268,11 +267,10 @@ class ThermoZoneUpdate(DeviceUpdate):
             return ThermoZoneMode.UNKNOWN
 
     @property
-    def set_point(self) -> float:
+    def set_point(self) -> float | None:
         """Target temperature in degrees Celsius (converted from
-        ``set_point``).
-        """
-        return self.raw_data.get("set_point", 0) / 10.0
+        ``set_point``), or ``None`` if unavailable."""
+        return _raw_temperature_to_celsius(self.raw_data.get("set_point"))
 
     @property
     def season(self) -> ThermoZoneSeason:
@@ -305,21 +303,18 @@ class ThermoZoneUpdate(DeviceUpdate):
 
     @property
     def t1(self) -> float | None:
-        """Temperature sensor 1 reading in degrees Celsius."""
-        raw = self.raw_data.get("t1")
-        return raw / 10.0 if raw is not None else None
+        """Temperature sensor 1 reading in degrees Celsius, or ``None``."""
+        return _raw_temperature_to_celsius(self.raw_data.get("t1"))
 
     @property
     def t2(self) -> float | None:
-        """Temperature sensor 2 reading in degrees Celsius."""
-        raw = self.raw_data.get("t2")
-        return raw / 10.0 if raw is not None else None
+        """Temperature sensor 2 reading in degrees Celsius, or ``None``."""
+        return _raw_temperature_to_celsius(self.raw_data.get("t2"))
 
     @property
     def t3(self) -> float | None:
-        """Temperature sensor 3 reading in degrees Celsius."""
-        raw = self.raw_data.get("t3")
-        return raw / 10.0 if raw is not None else None
+        """Temperature sensor 3 reading in degrees Celsius, or ``None``."""
+        return _raw_temperature_to_celsius(self.raw_data.get("t3"))
 
 
 @dataclass
@@ -386,11 +381,13 @@ class AnalogInUpdate(DeviceUpdate):
         return self.raw_data["act_id"]
 
     @property
-    def value(self) -> float:
-        """Sensor reading, with temperature scaling applied for unit ``'C'``."""
-        raw = self.raw_data.get("value", 0)
-        if self.raw_data.get("unit") == "C":
-            return raw / 10.0
+    def value(self) -> float | None:
+        """Sensor reading (scaled for unit ``'C'``), or ``None`` if unavailable."""
+        raw = self.raw_data.get("value")
+        if self.unit == "C":
+            return _raw_temperature_to_celsius(raw)
+        if raw is None:
+            return None
         return float(raw)
 
     @property

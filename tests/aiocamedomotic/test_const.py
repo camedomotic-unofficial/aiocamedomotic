@@ -119,3 +119,11 @@ def test_came_mac_prefixes_importable_from_package():
 
     assert isinstance(CAME_MAC_PREFIXES, tuple)
     assert "00:1C:B2" in CAME_MAC_PREFIXES
+
+
+def test_temperature_invalid_raw_exported_from_package():
+    """Test that TEMPERATURE_INVALID_RAW is importable from the top-level package."""
+    from aiocamedomotic import TEMPERATURE_INVALID_RAW
+    from aiocamedomotic.const import TEMPERATURE_INVALID_RAW as CONST_VALUE
+
+    assert TEMPERATURE_INVALID_RAW is CONST_VALUE

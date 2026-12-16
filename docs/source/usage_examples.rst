@@ -453,11 +453,14 @@ Thermoregulation zones
 
     zones = await api.async_get_thermo_zones()
 
+    def fmt(temp: float | None) -> str:
+        return "n/a" if temp is None else f"{temp}°C"
+
     for zone in zones:
         print(
             f"ID: {zone.act_id}, Name: {zone.name}, "
-            f"Temperature: {zone.temperature}°C, "
-            f"Setpoint: {zone.set_point}°C, "
+            f"Temperature: {fmt(zone.temperature)}, "
+            f"Setpoint: {fmt(zone.set_point)}, "
             f"Mode: {zone.mode}, Season: {zone.season}"
         )
 
@@ -467,6 +470,11 @@ Example output:
 
     ID: 1, Name: Living Room, Temperature: 20.0°C, Setpoint: 21.5°C, Mode: ThermoZoneMode.AUTO, Season: ThermoZoneSeason.WINTER
     ID: 52, Name: Bedroom, Temperature: 19.5°C, Setpoint: 20.0°C, Mode: ThermoZoneMode.MANUAL, Season: ThermoZoneSeason.WINTER
+
+.. note::
+    Temperature properties (also on ``ThermoZoneUpdate``) are ``None`` when
+    the reading is missing or the thermostat is unreachable (see
+    :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`).
 
 **Controlling thermoregulation zones:**
 
@@ -496,6 +504,11 @@ Example output:
 
     # Set fan speed (keeps current mode and temperature)
     await zone.async_set_fan_speed(ThermoZoneFanSpeed.SLOW)
+
+    # async_set_mode() and async_set_fan_speed() raise ValueError when
+    # zone.set_point is None: pass an explicit set point instead
+    if zone.set_point is None:
+        await zone.async_set_config(mode=ThermoZoneMode.MANUAL, set_point=20.0)
 
     # Change global season for all zones (plant-level command — season cannot
     # be changed per zone)
@@ -629,6 +642,10 @@ Example output:
     Name: Indoor Humidity, Type: AnalogSensorType.HUMIDITY, Value: 55, Unit: %
     Name: Barometric Pressure, Type: AnalogSensorType.PRESSURE, Value: 1013, Unit: hPa
 
+.. note::
+    ``value`` (also on ``AnalogIn`` and ``AnalogInUpdate``) is ``None`` when
+    the reading is missing or the probe is unreachable.
+
 **Filtering by sensor type:**
 
 .. code-block:: python
@@ -638,7 +655,8 @@ Example output:
         s for s in sensors if s.sensor_type == AnalogSensorType.TEMPERATURE
     ]
     for s in temp_sensors:
-        print(f"{s.name}: {s.value}°{s.unit}")
+        if s.value is not None:  # None if the probe is unreachable
+            print(f"{s.name}: {s.value}°{s.unit}")
 
     # Find a specific sensor by ID
     outdoor = next((s for s in sensors if s.act_id == 100), None)
@@ -1542,8 +1560,8 @@ compatibility. For **typed** update objects with convenient properties, use
 
         elif isinstance(update, ThermoZoneUpdate):
             print(
-                f"Thermo '{update.name}': {update.temperature}°C, "
-                f"setpoint={update.set_point}°C, mode={update.mode.name}"
+                f"Thermo '{update.name}': temp={update.temperature}, "
+                f"setpoint={update.set_point}, mode={update.mode.name}"
             )
 
         elif isinstance(update, ScenarioUpdate):

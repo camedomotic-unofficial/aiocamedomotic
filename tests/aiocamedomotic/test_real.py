@@ -565,6 +565,8 @@ async def test_thermo_zone_set_temperature(
         return
 
     initial_set_point = zone.set_point
+    if initial_set_point is None:
+        pytest.skip(f"Zone '{zone_name}' has no valid set point (unreachable?)")
     initial_mode = zone.mode
     new_set_point = initial_set_point + 1.0
 

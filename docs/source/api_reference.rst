@@ -28,7 +28,8 @@ Constants
 ---------
 
 .. automodule:: aiocamedomotic.const
-   :members: AckErrorCode, CAME_MAC_PREFIXES, DeviceType, UpdateIndicator
+   :members: AckErrorCode, CAME_MAC_PREFIXES, DeviceType, TEMPERATURE_INVALID_RAW,
+      UpdateIndicator
 
 
 Utilities
