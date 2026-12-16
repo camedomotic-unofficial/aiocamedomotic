@@ -127,3 +127,19 @@ def test_temperature_invalid_raw_exported_from_package():
     from aiocamedomotic.const import TEMPERATURE_INVALID_RAW as CONST_VALUE
 
     assert TEMPERATURE_INVALID_RAW is CONST_VALUE
+
+
+def test_analog_invalid_raw_exported_from_package():
+    """Test that ANALOG_INVALID_RAW is importable from the top-level package."""
+    from aiocamedomotic import ANALOG_INVALID_RAW
+    from aiocamedomotic.const import ANALOG_INVALID_RAW as CONST_VALUE
+
+    assert ANALOG_INVALID_RAW is CONST_VALUE
+    assert ANALOG_INVALID_RAW == 0xEEEE
+
+
+def test_temperature_invalid_raw_is_alias_of_analog_invalid_raw():
+    """Test that the legacy TEMPERATURE_INVALID_RAW name is kept as an alias."""
+    from aiocamedomotic.const import ANALOG_INVALID_RAW, TEMPERATURE_INVALID_RAW
+
+    assert TEMPERATURE_INVALID_RAW == ANALOG_INVALID_RAW

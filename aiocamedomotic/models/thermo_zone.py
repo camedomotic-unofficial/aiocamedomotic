@@ -23,6 +23,7 @@ from ..const import _CommandName
 from ..utils import (
     LOGGER,
     EntityValidator,
+    _raw_analog_value,
     _raw_temperature_to_celsius,
 )
 from .base import CameEntity
@@ -515,9 +516,7 @@ class AnalogSensor(CameEntity):
         )
         if is_temperature:
             return _raw_temperature_to_celsius(raw)
-        if raw is None:
-            return None
-        return float(raw)
+        return _raw_analog_value(raw)
 
     @property
     def unit(self) -> str:

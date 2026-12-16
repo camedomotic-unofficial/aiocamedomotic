@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..const import _UPDATE_CMD_TO_DEVICE_TYPE, DeviceType, UpdateIndicator
-from ..utils import LOGGER, _raw_temperature_to_celsius
+from ..utils import LOGGER, _raw_analog_value, _raw_temperature_to_celsius
 from .base import CameEntity
 from .energy_meter import EnergyMeterType
 from .light import LightStatus, LightType
@@ -386,9 +386,7 @@ class AnalogInUpdate(DeviceUpdate):
         raw = self.raw_data.get("value")
         if self.unit == "C":
             return _raw_temperature_to_celsius(raw)
-        if raw is None:
-            return None
-        return float(raw)
+        return _raw_analog_value(raw)
 
     @property
     def unit(self) -> str:

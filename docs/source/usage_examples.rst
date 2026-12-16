@@ -474,7 +474,7 @@ Example output:
 .. note::
     Temperature properties (also on ``ThermoZoneUpdate``) are ``None`` when
     the reading is missing or the thermostat is unreachable (see
-    :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW`).
+    :data:`~aiocamedomotic.const.ANALOG_INVALID_RAW`).
 
 **Controlling thermoregulation zones:**
 
@@ -644,7 +644,9 @@ Example output:
 
 .. note::
     ``value`` (also on ``AnalogIn`` and ``AnalogInUpdate``) is ``None`` when
-    the reading is missing or the probe is unreachable.
+    the reading is missing or the probe is unreachable (see
+    :data:`~aiocamedomotic.const.ANALOG_INVALID_RAW`), whatever the unit
+    (temperature, humidity, pressure, ...).
 
 **Filtering by sensor type:**
 

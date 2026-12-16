@@ -11,7 +11,7 @@ from typing import Any
 
 import aiohttp
 
-from .const import TEMPERATURE_INVALID_RAW
+from .const import ANALOG_INVALID_RAW
 
 LOGGER = logging.getLogger(__package__)
 
@@ -64,6 +64,25 @@ async def async_is_came_endpoint(
             await session.close()
 
 
+def _raw_analog_value(raw: int | float | None, divisor: float = 1.0) -> float | None:
+    """Convert a raw CAME analog value to a float reading.
+
+    Args:
+        raw: The raw value as reported by the server, or ``None`` if the
+            field was missing from the payload.
+        divisor: Scale factor the raw value is divided by (e.g. ``10`` for
+            temperatures, which travel in tenths of a degree).
+
+    Returns:
+        The reading as a float, or ``None`` if ``raw`` is ``None`` or equals
+        :data:`~aiocamedomotic.const.ANALOG_INVALID_RAW` (the probe is
+        unreachable).
+    """
+    if raw is None or raw == ANALOG_INVALID_RAW:
+        return None
+    return raw / divisor
+
+
 def _raw_temperature_to_celsius(raw: int | float | None) -> float | None:
     """Convert a raw CAME temperature value to degrees Celsius.
 
@@ -77,12 +96,10 @@ def _raw_temperature_to_celsius(raw: int | float | None) -> float | None:
     Returns:
         The temperature in degrees Celsius, or ``None`` if ``raw`` is
         ``None`` or equals
-        :data:`~aiocamedomotic.const.TEMPERATURE_INVALID_RAW` (the probe or
+        :data:`~aiocamedomotic.const.ANALOG_INVALID_RAW` (the probe or
         thermostat is unreachable).
     """
-    if raw is None or raw == TEMPERATURE_INVALID_RAW:
-        return None
-    return raw / 10.0
+    return _raw_analog_value(raw, divisor=10.0)
 
 
 class EntityValidator:

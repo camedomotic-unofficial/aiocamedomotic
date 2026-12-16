@@ -10,8 +10,12 @@ from unittest.mock import AsyncMock, Mock, patch
 import aiohttp
 import pytest
 
-from aiocamedomotic.const import TEMPERATURE_INVALID_RAW
-from aiocamedomotic.utils import _raw_temperature_to_celsius, async_is_came_endpoint
+from aiocamedomotic.const import ANALOG_INVALID_RAW
+from aiocamedomotic.utils import (
+    _raw_analog_value,
+    _raw_temperature_to_celsius,
+    async_is_came_endpoint,
+)
 
 
 class TestAsyncIsCameEndpoint:
@@ -182,4 +186,25 @@ class TestRawTemperatureToCelsius:
         assert _raw_temperature_to_celsius(None) is None
 
     def test_returns_none_for_sentinel(self):
-        assert _raw_temperature_to_celsius(TEMPERATURE_INVALID_RAW) is None
+        assert _raw_temperature_to_celsius(ANALOG_INVALID_RAW) is None
+
+
+class TestRawAnalogValue:
+    """Tests for the _raw_analog_value helper."""
+
+    @pytest.mark.parametrize(
+        ("raw", "expected"),
+        [(1013, 1013.0), (0, 0.0), (61165, 61165.0)],
+        ids=["positive", "zero", "sentinel_minus_one"],
+    )
+    def test_converts_valid_values_without_scaling(self, raw, expected):
+        assert _raw_analog_value(raw) == expected
+
+    def test_applies_divisor(self):
+        assert _raw_analog_value(215, divisor=10.0) == 21.5
+
+    def test_returns_none_for_missing_value(self):
+        assert _raw_analog_value(None) is None
+
+    def test_returns_none_for_sentinel(self):
+        assert _raw_analog_value(ANALOG_INVALID_RAW) is None
