@@ -9,27 +9,35 @@ repos:
       - id: end-of-file-fixer
       - id: trailing-whitespace
 
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.9.10
-    hooks:
-      - id: ruff
-        args: [--fix]
-      - id: ruff-format
-
-  - repo: https://github.com/PyCQA/bandit
-    rev: "1.8.3"
-    hooks:
-      - id: bandit
-        args: ["-c", "pyproject.toml"]
-        additional_dependencies: ["bandit[toml]"]
-
-  - repo: https://github.com/codespell-project/codespell
-    rev: v2.4.1
-    hooks:
-      - id: codespell
-
+  # Python tools run from the project's Poetry environment (language: system),
+  # so their versions come from poetry.lock and always match the ones used in
+  # CI. Run pre-commit from the activated virtualenv (or via `poetry run`).
   - repo: local
     hooks:
+      - id: ruff
+        name: ruff
+        entry: ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: ruff-format
+        entry: ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: bandit
+        name: bandit
+        entry: bandit -c pyproject.toml
+        language: system
+        types: [python]
+        # Same scope as the Bandit job in CI
+        files: ^aiocamedomotic/
+      - id: codespell
+        name: codespell
+        entry: codespell
+        language: system
+        types: [text]
       - id: mypy
         name: mypy
         entry: mypy --config-file pyproject.toml aiocamedomotic
