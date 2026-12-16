@@ -83,4 +83,4 @@ jobs:
         run: poetry run pylint --disable=W,R,C aiocamedomotic
 
       - name: Check spelling with codespell
-        run: pipx run codespell
+        run: poetry run codespell
